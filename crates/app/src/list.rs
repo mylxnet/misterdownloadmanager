@@ -503,7 +503,7 @@ pub fn show(
     winui::solid(&p, screen(outer), FRAME());
     fill(&p, l + 1.0, t + 1.0, r - 1.0, b - 1.0, BG());
     let (cl, ct, cr, cb) = (l + 2.0, t + 2.0, r - 2.0, b - 2.0);
-    let font = winui::tahoma();
+    let font = winui::list_font();
 
     // Scroll bars (notes/ui-spec/scrollbars.md), decided like Win32: each one shows when the
     // content overflows the room the other one leaves.
@@ -736,7 +736,14 @@ pub fn show(
             *x0..=*x1,
             ct..=ct + header_h(),
         )));
-        text_font(&clip, font.clone(), x0 + 6.0, ct + 15.0, &label, TEXT());
+        text_font(
+            &clip,
+            font.clone(),
+            x0 + 6.0,
+            ct + header_h() / 2.0 + 4.5,
+            &label,
+            TEXT(),
+        );
     }
 
     // ---- body ------------------------------------------------------------------------------
@@ -873,6 +880,8 @@ pub fn show(
                 let (right, bottom) = (last_right - 1.0, top + row_h() - 2.0);
                 if sel {
                     fill(&bp, cl, top, right, bottom, SELECTED());
+                    // The flat look's 2 px accent edge, at the row's leading side.
+                    fill(&bp, cl, top, cl + 2.0, bottom, crate::theme::colors().accent);
                 }
                 if has_focus {
                     let dot = if sel {
@@ -898,7 +907,12 @@ pub fn show(
             for (c, x0, x1) in &cols {
                 // The file-type icon sits in the File Name column, wherever it is.
                 let tx = if *c == 0 {
-                    icons.paint_in(ui, &bp, row.icon.clone(), pos2(x0 + 4.0, top));
+                    icons.paint_in(
+                        ui,
+                        &bp,
+                        row.icon.clone(),
+                        pos2(x0 + 4.0, top + (row_h() - 16.0) / 2.0),
+                    );
                     x0 + 22.0
                 } else {
                     x0 + 6.0
@@ -908,7 +922,7 @@ pub fn show(
                         ui,
                         &bp,
                         IconKey::Silk("page_white_stack"),
-                        pos2(x0 + 2.0, top),
+                        pos2(x0 + 2.0, top + (row_h() - 16.0) / 2.0),
                     );
                 }
                 let cell = Rect::from_min_max(pos2(*x0, top), pos2(*x1 - 1.0, top + row_h()));
@@ -959,7 +973,7 @@ pub fn show(
                 } else {
                     TEXT()
                 };
-                text_font(&clip, font.clone(), tx, top + 12.0, &s, ink);
+                text_font(&clip, font.clone(), tx, top + row_h() / 2.0 + 5.0, &s, ink);
             }
         }
         // The grid line is the item's own last row (top + 16), so icons are not clipped; in
@@ -1249,7 +1263,7 @@ fn chip(
         p,
         font.clone(),
         pill.left() + 6.0,
-        top + 12.0,
+        top + row_h() / 2.0 + 5.0,
         label,
         crate::theme::colors().chip_text,
     );

@@ -36,6 +36,13 @@ pub fn tahoma() -> FontId {
     )
 }
 
+/// Tahoma −13: the download list and the Categories tree. Their rows are taller than the
+/// classic ones (26 and 22 px), so they draw the dialogs' size explicitly.
+pub const LIST_FONT_SIZE: f32 = 13.0;
+pub fn list_font() -> FontId {
+    FontId::new(LIST_FONT_SIZE, FontFamily::Name("tahoma".into()))
+}
+
 /// Tahoma Bold −13: the Options pages' header titles.
 pub fn tahoma_bold() -> FontId {
     FontId::new(

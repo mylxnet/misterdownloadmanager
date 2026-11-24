@@ -1404,10 +1404,11 @@ pub enum ToolbarEvent {
     Drop(usize, Pos2),
 }
 
-/// Paint the etch (y 20, 21) and the toolbar band (y 22–91).
+/// Paint the flat toolbar band (46 px tall, a single hairline under it).
 /// Client y where the panes (Categories, list) start: below the toolbar band, in both modes.
+/// The band starts right under the menu bar, so the two read as one surface.
 pub fn pane_top() -> f32 {
-    70.0
+    46.0
 }
 
 pub fn toolbar(
@@ -1419,20 +1420,20 @@ pub fn toolbar(
     let p = ui.painter().clone();
     let top = o.y + MENU_H;
     let c = crate::theme::colors();
-    fill(&p, o.x, top, o.x + width - 1.0, top, c.toolbar_line);
+    // Flat chrome: no etched top line; one hairline closes the band at its bottom.
+    // Both modes (flat layout): Tahoma labels, 58 px buttons, a 46 px band in the surface
+    // colour, flush with the menu bar (the demo's one-surface look).
+    let (font, base_w, band_h) = (winui::tahoma(), 58.0f32, 46.0);
+    let band = Rect::from_min_size(pos2(o.x, top), vec2(width, band_h));
+    p.rect_filled(band, 0.0, winui::FIELD());
     fill(
         &p,
         o.x,
-        top + 1.0,
+        band.bottom(),
         o.x + width - 1.0,
-        top + 1.0,
-        c.toolbar_line_light,
+        band.bottom(),
+        c.toolbar_line,
     );
-    // Both modes (light-main.md; dark changes only colours): Tahoma labels, 66 px buttons, a
-    // 68 px band.
-    let (font, base_w, band_h) = (winui::tahoma(), 66.0f32, 68.0);
-    let band = Rect::from_min_size(pos2(o.x, top + 2.0), vec2(width, band_h));
-    p.rect_filled(band, 0.0, WINDOW_BG());
     let mut x = o.x;
     let mut event = None;
     let is_dropdown =
@@ -1480,7 +1481,7 @@ pub fn toolbar(
             // band. Beyond IDM (which lights only the button part, user
             // request 2026-10-29): a drop-down is a split button — the part under the pointer is
             // lit (pressed while the mouse is down), the other part faintly, a 1 px divider between.
-            let h = 65.0;
+            let h = band_h - 3.0;
             let (hot_c, faint_c, down_c, edge_c, border_c) = (
                 c.toolbar_hot,
                 c.toolbar_hot_faint,
@@ -1526,21 +1527,16 @@ pub fn toolbar(
             }
         }
         let cx = x + bw / 2.0;
-        let icon_rect = Rect::from_min_size(
-            pos2(cx - 16.0, top + 9.5 + 20.0 - 20.0 + 0.0),
-            vec2(32.0, 32.0),
-        )
-        .translate(vec2(0.0, 0.0));
-        let icon_rect = Rect::from_center_size(pos2(cx, top + 25.5), icon_rect.size());
+        let icon_rect = Rect::from_center_size(pos2(cx, top + 18.0), vec2(20.0, 20.0));
         // Placed, not mirrored: an icon keeps its look.
         icon.image(*enabled).paint_at(ui, winui::rect(icon_rect));
-        // Label: x = btn.x + floor((w − ext)/2), +1 for drop-downs, last ink row 58. Every label
+        // Label: x = btn.x + floor((w − ext)/2), +1 for drop-downs, last ink row 40. Every label
         // on one line (IDM draws the drop-downs' 1 px lower: in one row it read as a mistake).
         let mut lx = x + ((bw - ext) / 2.0).floor();
         if dropdown {
             lx += 1.0;
         }
-        let ly = top + 58.0;
+        let ly = top + 40.0;
         text_font(
             &p,
             font.clone(),
@@ -1551,13 +1547,11 @@ pub fn toolbar(
         );
         if dropdown {
             let ax = x + bw + 4.0;
-            let ay = top + 31.0;
-            // The split's divider at rest (user choice 2026-10-29, "B"): a classic etched
-            // toolbar separator — a shadow line and a highlight beside it — 24 px tall, centred
-            // on the arrow; the hover draws the full divider instead.
+            let ay = top + 20.0;
+            // The split's divider at rest: a single flat line, centred on the arrow.
             if !(*enabled && resp.hovered()) {
                 let (shadow, light) = (c.toolbar_split_shadow, c.toolbar_split_light);
-                let (y0, y1) = (ay - 10.0, ay + 13.0);
+                let (y0, y1) = (ay - 8.0, ay + 11.0);
                 winui::fill_l(&p, x + bw - 1.0, y0, x + bw - 1.0, y1, shadow);
                 winui::fill_l(&p, x + bw, y0, x + bw, y1, light);
             }
@@ -1583,7 +1577,7 @@ pub fn toolbar(
             // The drop-down menu's top-left is the button's left edge at client y 85; in RTL its
             // top-right at the button's right edge.
             event = Some(if on_arrow {
-                ToolbarEvent::Drop(i, pos2(winui::mx(x), o.y + 85.0))
+                ToolbarEvent::Drop(i, pos2(winui::mx(x), o.y + MENU_H + 2.0 + band_h - 5.0))
             } else {
                 ToolbarEvent::Click(i)
             });
@@ -1736,16 +1730,16 @@ pub fn categories(
 
     // Scroll bars (notes/ui-spec/scrollbars.md "Categories tree"): by rows vertically, by
     // pixels horizontally; each shows when the content overflows (Win32 rule).
-    let content_h = rows.len() as f32 * 16.0;
+    let content_h = rows.len() as f32 * 22.0;
     let content_w = rows
         .iter()
         .map(|r| {
             let text_x = if r.level == 0 { 51.0 } else { 70.0 };
             let count = r.count.map_or(0.0, |n| {
-                5.0 + text_width_font(&p, winui::tahoma(), &count_text(n))
+                5.0 + text_width_font(&p, winui::list_font(), &count_text(n))
             });
             text_x - 8.0
-                + text_width_font(&p, winui::tahoma(), crate::i18n::t(&r.label))
+                + text_width_font(&p, winui::list_font(), crate::i18n::t(&r.label))
                 + count
                 + 5.0
         })
@@ -1768,9 +1762,9 @@ pub fn categories(
         .ctx()
         .data(|d| d.get_temp::<(f32, f32)>(scroll_id))
         .unwrap_or_default();
-    let page_rows = (area.height() / 16.0).floor().max(1.0);
+    let page_rows = (area.height() / 22.0).floor().max(1.0);
     if ui.rect_contains_pointer(winui::rect(tree)) {
-        vpos += winui::wheel_rows(ui, 16.0, page_rows);
+        vpos += winui::wheel_rows(ui, 22.0, page_rows);
         hpos -= ui.input(|i| i.smooth_scroll_delta.x);
     }
     vpos = vpos.clamp(0.0, (rows.len() as f32 - page_rows).max(0.0));
@@ -1779,7 +1773,7 @@ pub fn categories(
     // Everything below is laid out from a horizontally scrolled origin.
     let o = pos2(o.x - hpos, o.y);
     let tp = p.with_clip_rect(winui::rect(area));
-    let row_top = |k: usize| area.top() + 16.0 * (k as f32 - first_row);
+    let row_top = |k: usize| area.top() + 22.0 * (k as f32 - first_row);
     // Blank space (registered first, so the rows sit above it): the selected node's menu, at
     // the pointer (IDM places it beside the node; user decision: at the pointer).
     let blank = ui.interact(
@@ -1810,7 +1804,7 @@ pub fn categories(
     let roots: Vec<usize> = (0..rows.len()).filter(|&k| rows[k].level == 0).collect();
     if let (Some(&first), Some(&last)) = (roots.first(), roots.last()) {
         let mut y = row_top(first);
-        while y <= row_top(last) + 8.0 {
+        while y <= row_top(last) + 11.0 {
             if (y - tree.top()) as i32 % 2 == 0 {
                 winui::px_l(&tp, o.x + 19.0, y, TREE_LINES());
             }
@@ -1819,7 +1813,7 @@ pub fn categories(
         for &k in &roots {
             let mut x = o.x + 19.0;
             while x <= o.x + 29.0 {
-                winui::px_l(&tp, x, row_top(k) + 8.0, TREE_LINES());
+                winui::px_l(&tp, x, row_top(k) + 11.0, TREE_LINES());
                 x += 2.0;
             }
         }
@@ -1828,15 +1822,15 @@ pub fn categories(
         if r.level == 1 {
             let mut x = o.x + 38.0;
             while x <= o.x + 48.0 {
-                winui::px_l(&tp, x, row_top(k) + 8.0, TREE_LINES());
+                winui::px_l(&tp, x, row_top(k) + 11.0, TREE_LINES());
                 x += 2.0;
             }
             let is_last = rows.get(k + 1).is_none_or(|n| n.level == 0);
             let start = row_top(k);
             let end = if is_last {
-                row_top(k) + 8.0
+                row_top(k) + 11.0
             } else {
-                row_top(k) + 15.0
+                row_top(k) + 21.0
             };
             let mut y = start;
             while y <= end {
@@ -1856,7 +1850,7 @@ pub fn categories(
         }
         let icon_x = o.x + if r.level == 0 { 30.0 } else { 49.0 };
         let text_x = o.x + if r.level == 0 { 51.0 } else { 70.0 };
-        let ext = text_width_font(&p, winui::tahoma(), crate::i18n::t(&r.label));
+        let ext = text_width_font(&p, winui::list_font(), crate::i18n::t(&r.label));
         if r.selected {
             // The inactive selection grey behind the label, in both modes (#f0f0f0 on the white
             // tree could not be seen).
@@ -1865,24 +1859,24 @@ pub fn categories(
                 text_x - 2.0,
                 top,
                 text_x + ext + 1.0,
-                top + 15.0,
+                top + 21.0,
                 winui::SELECTED_INACTIVE(),
             );
         }
         if let Some(open) = r.expander {
             if crate::theme::colors().tree_chevrons {
-                winui::fill_l(&tp, o.x + 11.0, top, o.x + 26.0, top + 15.0, TREE_BG());
-                chevron(&tp, o.x, top, open, r.selected);
+                winui::fill_l(&tp, o.x + 11.0, top + 3.0, o.x + 26.0, top + 18.0, TREE_BG());
+                chevron(&tp, o.x, top + 3.0, open, r.selected);
             } else {
                 // Classic box; nothing opaque around it, so connectors run up to it.
-                expander_box(&tp, o.x, top, open);
+                expander_box(&tp, o.x, top + 3.0, open);
             }
         }
         // Icons placed, not mirrored.
-        icons.paint_in(ui, &tp, r.icon.clone(), pos2(icon_x, top));
+        icons.paint_in(ui, &tp, r.icon.clone(), pos2(icon_x, top + 3.0));
         if let Some(name) = r.badge {
             let rc = winui::rect(Rect::from_min_size(
-                pos2(icon_x + 7.0, top + 7.0),
+                pos2(icon_x + 7.0, top + 10.0),
                 vec2(9.0, 9.0),
             ));
             // The check badge from the theme's icon set, where it has one.
@@ -1894,9 +1888,9 @@ pub fn categories(
         }
         text_font(
             &tp,
-            winui::tahoma(),
+            winui::list_font(),
             text_x,
-            top + 11.0,
+            top + 16.0,
             crate::i18n::t(&r.label),
             TEXT(),
         );
@@ -1905,7 +1899,7 @@ pub fn categories(
                 &tp,
                 winui::rect(Rect::from_min_max(
                     pos2(text_x - 3.0, top),
-                    pos2(text_x + ext + 3.0, top + 16.0),
+                    pos2(text_x + ext + 3.0, top + 22.0),
                 )),
             );
         }
@@ -1913,16 +1907,16 @@ pub fn categories(
             let count = count_text(n);
             text_font(
                 &tp,
-                winui::tahoma(),
+                winui::list_font(),
                 text_x + ext + 5.0,
-                top + 11.0,
+                top + 16.0,
                 &count,
                 winui::MUTED(),
             );
         }
 
         let row = winui::rect(
-            Rect::from_min_size(pos2(area.left(), top), vec2(area.width(), 16.0)).intersect(area),
+            Rect::from_min_size(pos2(area.left(), top), vec2(area.width(), 22.0)).intersect(area),
         );
         let resp = rows_ui.interact(
             row,

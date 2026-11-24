@@ -334,7 +334,7 @@ impl OptionsDialog {
                 }
                 let ok = winui::button_light(
                     ui,
-                    r(o, 269.0, 477.0, 73.0, 21.0),
+                    r(o, 269.0, 474.0, 73.0, 24.0),
                     "OK",
                     ButtonKind::Default,
                     false,
@@ -342,7 +342,7 @@ impl OptionsDialog {
                 .clicked();
                 if winui::button_light(
                     ui,
-                    r(o, 350.0, 477.0, 73.0, 21.0),
+                    r(o, 350.0, 474.0, 73.0, 24.0),
                     // i18n: noun: button that opens the help
                     "Help",
                     ButtonKind::Normal,
@@ -522,9 +522,9 @@ impl OptionsDialog {
         let ev = winui::row_list(
             ui,
             "browsers",
-            r(o, 30.0, 244.0, 362.0, 78.0),
+            r(o, 30.0, 244.0, 362.0, 76.0),
             browsers.len(),
-            17.0,
+            19.0,
             &mut self.browser_rows,
             |ui, clip, i, row, look| {
                 let (name, on) = &mut browsers[i];
@@ -532,13 +532,13 @@ impl OptionsDialog {
                 winui::row_check(
                     ui,
                     clip,
-                    pos2(row.left() + 5.0, row.top() + 2.0),
+                    pos2(row.left() + 5.0, row.top() + 3.0),
                     on,
                     name,
                     ("browser", i),
                 );
                 // Its name in the row's ink (white on the selection).
-                text(clip, row.left() + 23.0, row.top() + 12.0, name, look.ink);
+                text(clip, row.left() + 23.0, row.top() + 14.0, name, look.ink);
             },
         );
         if let Some(i) = ev.space {
@@ -947,7 +947,7 @@ impl OptionsDialog {
         // #93: the built-in categories by file type as shipped again (beside OK, on this page).
         if winui::button_light(
             ui,
-            r(o, 21.0, 477.0, 232.0, 21.0),
+            r(o, 21.0, 474.0, 232.0, 24.0),
             "Restore the built-in categories",
             ButtonKind::Normal,
             false,
